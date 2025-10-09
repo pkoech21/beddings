@@ -8,7 +8,7 @@ export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!email || !password) {
@@ -16,8 +16,33 @@ export default function Login() {
       return;
     }
 
-    login(email);
-    navigate('/');
+    try {
+      const API_URL = "http://localhost:5000/api/auth/login";
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        // Save token in localStorage
+        localStorage.setItem("token", data.token);
+
+        // Update auth context
+        login(email);
+
+        // Redirect to homepage or dashboard
+        navigate("/");
+      } else {
+        alert(data.message || "Login failed");
+      }
+    } catch (error) {
+      console.error("Error during login:", error);
+      alert("Something went wrong. Please try again later.");
+    }
   };
 
   const handleRegister = () => {

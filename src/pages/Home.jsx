@@ -1,7 +1,20 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
 
 export default function Home() {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [modalImage, setModalImage] = useState(null);
+
+  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
+  const openModal = (imgSrc) => setModalImage(imgSrc);
+  const closeModal = () => setModalImage(null);
+
+  const images = [
+    { src: "/images/duvet 1.jpg", alt: "Duvet 1" },
+    { src: "/images/duvet2.jpg", alt: "Duvet 2" },
+    { src: "/images/duvet3.jpg", alt: "Duvet 3" },
+  ];
+
   return (
     <>
       {/* Navbar Section */}
@@ -13,26 +26,23 @@ export default function Home() {
           <button
             className="navbar-toggler"
             type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarNav"
-            aria-controls="navbarNav"
-            aria-expanded="false"
+            onClick={toggleMenu}
             aria-label="Toggle navigation"
           >
             <span className="navbar-toggler-icon"></span>
           </button>
 
           {/* Collapsible Links */}
-          <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
-            <ul className="navbar-nav">
+          <div className={`collapse navbar-collapse ${isMenuOpen ? "show" : ""}`}>
+            <ul className="navbar-nav ms-auto">
               <li className="nav-item">
-                <Link className="nav-link" to="/">Home</Link>
+                <Link className="nav-link" to="/" onClick={() => setIsMenuOpen(false)}>Home</Link>
               </li>
               <li className="nav-item">
-                <Link className="nav-link" to="/dashboard">Dashboard</Link>
+                <Link className="nav-link" to="/dashboard" onClick={() => setIsMenuOpen(false)}>Dashboard</Link>
               </li>
               <li className="nav-item">
-                <Link className="nav-link" to="/profile">Profile</Link>
+                <Link className="nav-link" to="/profile" onClick={() => setIsMenuOpen(false)}>Profile</Link>
               </li>
             </ul>
           </div>
@@ -46,15 +56,17 @@ export default function Home() {
 
         <div className="container mt-4">
           <div className="row justify-content-center">
-            <div className="col-md-4 mb-3">
-              <img src="/images/duvet 1.jpg" alt="Duvet 1" className="img-fluid rounded shadow" />
-            </div>
-            <div className="col-md-4 mb-3">
-              <img src="/images/duvet2.jpg" alt="Duvet 2" className="img-fluid rounded shadow" />
-            </div>
-            <div className="col-md-4 mb-3">
-              <img src="/images/duvet3.jpg" alt="Duvet 3" className="img-fluid rounded shadow" />
-            </div>
+            {images.map((img, idx) => (
+              <div key={idx} className="col-10 col-sm-6 col-md-4 mb-3">
+                <img
+                  src={img.src}
+                  alt={img.alt}
+                  className="img-fluid rounded shadow"
+                  style={{ cursor: "pointer" }}
+                  onClick={() => openModal(img.src)}
+                />
+              </div>
+            ))}
           </div>
         </div>
 
@@ -62,6 +74,33 @@ export default function Home() {
           Shop Now
         </Link>
       </div>
+
+      {/* Image Modal */}
+      {modalImage && (
+        <div
+          className="modal show d-block"
+          tabIndex="-1"
+          role="dialog"
+          style={{ backgroundColor: "rgba(0,0,0,0.8)" }}
+        >
+          <div className="modal-dialog modal-dialog-centered" role="document">
+            <div className="modal-content bg-transparent border-0">
+              <button
+                type="button"
+                className="btn btn-light btn-sm position-absolute top-0 end-0 m-3"
+                onClick={closeModal}
+              >
+                &times;
+              </button>
+              <img
+                src={modalImage}
+                alt="Full View"
+                className="img-fluid rounded mx-auto d-block"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
