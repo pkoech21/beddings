@@ -51,7 +51,7 @@ export default function Home() {
 
       {/* Main Home Content */}
       <div className="text-center py-5 bg-light">
-        <h1 className="display-4">Welcome to EX-US Duvets</h1>
+        <h1 className="display-4">Welcome to Mercy Textile</h1>
         <p className="lead">Quality duvets and bedding shipped from the US</p>
 
         <div className="container mt-4">

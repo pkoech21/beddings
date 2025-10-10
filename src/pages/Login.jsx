@@ -31,11 +31,15 @@ export default function Login() {
         // Save token in localStorage
         localStorage.setItem("token", data.token);
 
-        // Update auth context
-        login(email);
+        // Save full user object (with role) in auth context and localStorage
+        login(data.user);
 
-        // Redirect to homepage or dashboard
-        navigate("/");
+        // Redirect based on role
+        if (data.user.role === 'admin') {
+          navigate('/admin');
+        } else {
+          navigate('/'); // normal user dashboard or homepage
+        }
       } else {
         alert(data.message || "Login failed");
       }

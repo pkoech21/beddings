@@ -1,21 +1,42 @@
-// ProductCard.jsx
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import React from "react";
+import { useNavigate } from "react-router-dom";
 
 export default function ProductCard({ product }) {
-  const { addToCart } = useAuth();
+  const navigate = useNavigate();
+
+  const handleViewDetails = () => {
+    navigate(`/products/${product.id}`, { state: { product } });
+  };
+
   return (
-    <div className="col-sm-6 col-md-4 col-lg-3 mb-4">
-      <div className="card h-100">
-        <img src={product.image} className="card-img-top" alt={product.name} />
-        <div className="card-body d-flex flex-column">
-          <h5 className="card-title">{product.name}</h5>
-          <p className="card-text">{product.price}</p>
-          <div className="mt-auto d-flex justify-content-between">
-            <Link to={`/products/${product.id}`} className="btn btn-primary btn-sm">View</Link>
-            <button className="btn btn-success btn-sm" onClick={() => addToCart(product)}>Add to Cart</button>
-          </div>
+    <div className="col-6 col-md-3 mb-4">
+      <div className="card h-100 shadow-sm border-0 rounded-3 overflow-hidden">
+        {/* Main Image */}
+        <img
+          src={product.mainImage}
+          className="card-img-top"
+          alt={product.name}
+          style={{ height: "200px", objectFit: "cover" }}
+          onClick={handleViewDetails}
+        />
+
+        <div className="card-body text-center">
+          <h6 className="card-title">{product.name}</h6>
+          <p className="text-muted">${product.price}</p>
+
+          {/* Stock */}
+          <p className={`fw-bold ${product.stock === 0 ? "text-danger" : "text-success"}`}>
+            {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
+          </p>
+
+          {/* Button */}
+          <button
+            className="btn btn-primary btn-sm w-100"
+            onClick={handleViewDetails}
+            disabled={product.stock === 0}
+          >
+            View Details
+          </button>
         </div>
       </div>
     </div>
