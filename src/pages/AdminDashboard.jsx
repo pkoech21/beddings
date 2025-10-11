@@ -17,8 +17,12 @@ export default function AdminDashboard() {
 
   // Fetch all products
   const fetchProducts = async () => {
-    const res = await axios.get("http://localhost:5000/api/products");
-    setProducts(res.data);
+    try {
+      const res = await axios.get("http://localhost:5000/api/products");
+      setProducts(res.data);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
@@ -37,34 +41,44 @@ export default function AdminDashboard() {
       return;
     }
 
-    const formData = new FormData();
-    formData.append("type", newProduct.type);
-    formData.append("description", newProduct.description);
-    formData.append("price", newProduct.price);
-    formData.append("stock", newProduct.stock);
+    try {
+      const formData = new FormData();
+      formData.append("type", newProduct.type);
+      formData.append("description", newProduct.description);
+      formData.append("price", newProduct.price);
+      formData.append("stock", newProduct.stock);
 
-    for (let i = 0; i < newProduct.images.length; i++) {
-      formData.append("images", newProduct.images[i]);
+      for (let i = 0; i < newProduct.images.length; i++) {
+        formData.append("images", newProduct.images[i]);
+      }
+
+      await axios.post("http://localhost:5000/api/products", formData, {
+        headers: {
+          Authorization: `Bearer ${user?.token}`,
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      setNewProduct({ type: "", description: "", price: "", stock: "", images: [] });
+      fetchProducts();
+    } catch (err) {
+      console.error(err);
+      alert("Failed to add product");
     }
-
-    await axios.post("http://localhost:5000/api/products", formData, {
-      headers: {
-        Authorization: `Bearer ${user?.token}`,
-        "Content-Type": "multipart/form-data",
-      },
-    });
-
-    setNewProduct({ type: "", description: "", price: "", stock: "", images: [] });
-    fetchProducts();
   };
 
   // Delete product
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this product?")) {
+    if (!window.confirm("Are you sure you want to delete this product?")) return;
+
+    try {
       await axios.delete(`http://localhost:5000/api/products/${id}`, {
         headers: { Authorization: `Bearer ${user?.token}` },
       });
       fetchProducts();
+    } catch (err) {
+      console.error(err);
+      alert("Failed to delete product");
     }
   };
 
@@ -83,30 +97,37 @@ export default function AdminDashboard() {
 
   // Update product
   const handleUpdateProduct = async () => {
-    const formData = new FormData();
-    formData.append("type", newProduct.type);
-    formData.append("description", newProduct.description);
-    formData.append("price", newProduct.price);
-    formData.append("stock", newProduct.stock);
+    if (!editingProduct) return;
 
-    for (let i = 0; i < newProduct.images.length; i++) {
-      formData.append("images", newProduct.images[i]);
-    }
+    try {
+      const formData = new FormData();
+      formData.append("type", newProduct.type);
+      formData.append("description", newProduct.description);
+      formData.append("price", newProduct.price);
+      formData.append("stock", newProduct.stock);
 
-    await axios.put(
-      `http://localhost:5000/api/products/${editingProduct._id}`,
-      formData,
-      {
-        headers: {
-          Authorization: `Bearer ${user?.token}`,
-          "Content-Type": "multipart/form-data",
-        },
+      for (let i = 0; i < newProduct.images.length; i++) {
+        formData.append("images", newProduct.images[i]);
       }
-    );
 
-    setEditingProduct(null);
-    setNewProduct({ type: "", description: "", price: "", stock: "", images: [] });
-    fetchProducts();
+      await axios.put(
+        `http://localhost:5000/api/products/${editingProduct.id}`, // <-- use id (MySQL primary key)
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${user?.token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      setEditingProduct(null);
+      setNewProduct({ type: "", description: "", price: "", stock: "", images: [] });
+      fetchProducts();
+    } catch (err) {
+      console.error(err);
+      alert("Failed to update product");
+    }
   };
 
   return (
@@ -205,7 +226,7 @@ export default function AdminDashboard() {
           </thead>
           <tbody>
             {products.map((p) => (
-              <tr key={p._id}>
+              <tr key={p.id}>
                 <td>{p.type}</td>
                 <td>{p.description}</td>
                 <td>KSh {p.price.toLocaleString()}</td>
@@ -213,7 +234,7 @@ export default function AdminDashboard() {
                 <td>
                   {p.images && p.images[0] && (
                     <img
-                      src={`http://localhost:5000/${p.images[0]}`}
+                      src={`http://localhost:5000/uploads/${p.images[0]}`}
                       alt={p.type}
                       width="60"
                       height="60"
@@ -231,7 +252,7 @@ export default function AdminDashboard() {
                     </button>
                     <button
                       className="btn btn-sm btn-danger"
-                      onClick={() => handleDelete(p._id)}
+                      onClick={() => handleDelete(p.id)}
                     >
                       Delete
                     </button>
