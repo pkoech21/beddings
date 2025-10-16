@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
+import { Link } from "react-router-dom";
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [products, setProducts] = useState([]);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const [newProduct, setNewProduct] = useState({
     type: "",
@@ -111,7 +113,7 @@ export default function AdminDashboard() {
       }
 
       await axios.put(
-        `http://localhost:5000/api/products/${editingProduct.id}`, // <-- use id (MySQL primary key)
+        `http://localhost:5000/api/products/${editingProduct.id}`,
         formData,
         {
           headers: {
@@ -132,9 +134,50 @@ export default function AdminDashboard() {
 
   return (
     <div className="container py-4">
+      {/* 🍔 Menu Button */}
+      <div className="d-flex justify-content-end mb-3 position-relative">
+        <button
+          className="btn btn-outline-dark"
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          ☰ Menu
+        </button>
+
+        {menuOpen && (
+          <div
+            className="position-absolute end-0 mt-2 p-2 border rounded bg-white shadow-sm"
+            style={{ zIndex: 10 }}
+          >
+            <Link
+              to="/admin"
+              className="dropdown-item text-dark fw-semibold"
+              onClick={() => setMenuOpen(false)}
+            >
+              Admin Dashboard
+            </Link>
+            <Link
+              to="/products"
+              className="dropdown-item text-dark fw-semibold"
+              onClick={() => setMenuOpen(false)}
+            >
+              Products
+            </Link>
+            <button
+              onClick={() => {
+                logout();
+                setMenuOpen(false);
+              }}
+              className="dropdown-item text-danger fw-semibold border-0 bg-transparent"
+            >
+              Logout
+            </button>
+          </div>
+        )}
+      </div>
+
       <h2 className="text-center mb-4 fw-bold text-primary">Admin Dashboard</h2>
 
-      {/* Add or Edit Product Section */}
+      {/* Add/Edit Product Section */}
       <div className="card p-3 mb-4 shadow-sm border-0">
         <h5>{editingProduct ? "Edit Product" : "Add New Product"}</h5>
         <div className="row g-2">
@@ -263,6 +306,15 @@ export default function AdminDashboard() {
           </tbody>
         </table>
       </div>
+
+      {/* Style for dropdown hover effect */}
+      <style>
+        {`
+          .dropdown-item:hover {
+            background-color: #ffe4ec;
+          }
+        `}
+      </style>
     </div>
   );
 }

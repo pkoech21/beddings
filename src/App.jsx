@@ -10,9 +10,12 @@ import Signup from "./pages/Signup";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import ProtectedRoute from "./components/ProtectedRoute";
-import AdminRoute from "./components/AdminRoute"; // 👈 New component for admin access
-import AdminDashboard from "./pages/AdminDashboard"; // 👈 New page
+import AdminRoute from "./components/AdminRoute"; // 🔒 Admin-only access
+import AdminDashboard from "./pages/AdminDashboard"; // 👑 Admin page
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import MyOrders from "./pages/MyOrders";
+import Order from "./pages/Order"; // ✅ Import Order page
+import OrderConfirmation from "./pages/OrderConfirmation"; // ✅ Import Order Confirmation page
 
 function AppContent() {
   const { user } = useAuth();
@@ -20,42 +23,76 @@ function AppContent() {
   return (
     <>
       <Navbar />
-      <Routes>
-        {/* Public Pages */}
-        <Route path="/" element={<Home />} />
-        <Route path="/products" element={<Products />} />
-        <Route path="/products/:id" element={<ProductDetail />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+      <main style={{ minHeight: "80vh" }}>
+        <Routes>
+          {/* 🌍 Public Pages */}
+          <Route path="/" element={<Home />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
 
-        {/* Protected (User) Routes */}
-        <Route
-          path="/cart"
-          element={
-            <ProtectedRoute>
-              <Cart />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/checkout"
-          element={
-            <ProtectedRoute>
-              <Checkout />
-            </ProtectedRoute>
-          }
-        />
+          {/* 🛒 Protected User Routes */}
+          <Route
+            path="/cart"
+            element={
+              <ProtectedRoute>
+                <Cart />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedRoute>
+                <Checkout />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* 🔒 Admin-Only Route */}
-        <Route
-          path="/admin"
-          element={
-            <AdminRoute user={user}>
-              <AdminDashboard />
-            </AdminRoute>
-          }
-        />
-      </Routes>
+          {/* 👑 Admin-Only Route */}
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute user={user}>
+                <AdminDashboard />
+              </AdminRoute>
+            }
+          />
+
+          {/* 🛒 Order Routes */}
+          <Route
+            path="/order"
+            element={
+              <ProtectedRoute>
+                <Order />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <ProtectedRoute>
+                <MyOrders />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/order-confirmation"
+            element={
+              <ProtectedRoute>
+                <OrderConfirmation />
+              </ProtectedRoute>
+            } // ✅ fixed missing parenthesis
+          />
+
+          {/* 404 fallback */}
+          <Route
+            path="*"
+            element={<h2 className="text-center mt-5">Page Not Found</h2>}
+          />
+        </Routes>
+      </main>
       <Footer />
     </>
   );

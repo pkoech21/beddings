@@ -1,9 +1,17 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  // 🧭 Redirect Admins to Dashboard Automatically on Login
+  useEffect(() => {
+    if (user && user.isAdmin) {
+      navigate('/admin');
+    }
+  }, [user, navigate]);
 
   return (
     <nav
@@ -36,29 +44,66 @@ export default function Navbar() {
 
         <div className="collapse navbar-collapse" id="navbarNav">
           <ul className="navbar-nav ms-auto">
+            {/* 🌍 Public Links */}
             <li className="nav-item">
               <Link className="nav-link text-dark fw-semibold" to="/">
                 Home
               </Link>
             </li>
+
             <li className="nav-item">
               <Link className="nav-link text-dark fw-semibold" to="/products">
                 Products
               </Link>
             </li>
 
+            {/* 👤 Authenticated User Section */}
             {user ? (
               <>
-                <li className="nav-item">
-                  <Link className="nav-link text-dark fw-semibold" to="/dashboard">
-                    Dashboard
-                  </Link>
-                </li>
-                <li className="nav-item">
-                  <Link className="nav-link text-dark fw-semibold" to="/cart">
-                    Cart
-                  </Link>
-                </li>
+                {/* 👑 Admin Only */}
+                {user.isAdmin && (
+                  <li className="nav-item">
+                    <Link
+                      className="nav-link text-dark fw-semibold"
+                      to="/admin"
+                    >
+                      Admin Dashboard
+                    </Link>
+                  </li>
+                )}
+
+                {/* 🧍 Regular User Only */}
+                {!user.isAdmin && (
+                  <>
+                    <li className="nav-item">
+                      <Link
+                        className="nav-link text-dark fw-semibold"
+                        to="/dashboard"
+                      >
+                        Dashboard
+                      </Link>
+                    </li>
+                    <li className="nav-item">
+                      <Link
+                        className="nav-link text-dark fw-semibold"
+                        to="/cart"
+                      >
+                        Cart
+                      </Link>
+                    </li>
+                    {/* ✅ My Orders Link */}
+                    <li className="nav-item">
+                      <Link
+                        className="nav-link text-dark fw-semibold"
+                        to="/orders"
+                      >
+                        My Orders
+                      </Link>
+                    </li>
+                  </>
+                )}
+
+                {/* 🚪 Logout Button */}
                 <li className="nav-item">
                   <button
                     className="btn btn-sm btn-outline-dark ms-2"
@@ -70,6 +115,7 @@ export default function Navbar() {
               </>
             ) : (
               <>
+                {/* 🔐 Guest Links */}
                 <li className="nav-item">
                   <Link className="nav-link text-dark fw-semibold" to="/login">
                     Login
@@ -86,7 +132,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Optional inline hover styles */}
+      {/* 🌈 Hover Styles */}
       <style>
         {`
           .nav-link:hover {
@@ -104,4 +150,3 @@ export default function Navbar() {
     </nav>
   );
 }
-

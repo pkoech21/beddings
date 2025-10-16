@@ -1,24 +1,41 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { Modal, Button, Carousel, Spinner, Form } from "react-bootstrap";
+import { Modal, Button, Carousel, Spinner } from "react-bootstrap";
 import { useAuth } from "../context/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 export default function Products() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [editProduct, setEditProduct] = useState(null);
+  const [cart, setCart] = useState([]);
+
+  // Categories in desired order
+  const categories = [
+    "Heavy Duvet",
+    "Light Duvet",
+    "Woolen Duvet",
+    "Mattress Cover",
+    "Bedsheet",
+  ];
 
   useEffect(() => {
     fetchProducts();
+    const savedCart = JSON.parse(localStorage.getItem("cart")) || [];
+    setCart(savedCart);
   }, []);
 
   const fetchProducts = async () => {
     try {
       const res = await axios.get("http://localhost:5000/api/products");
-      setProducts(res.data);
+      const dataWithParsedImages = res.data.map((p) => ({
+        ...p,
+        images: typeof p.images === "string" ? JSON.parse(p.images) : p.images,
+      }));
+      setProducts(dataWithParsedImages);
     } catch (err) {
       console.error("Error fetching products:", err);
     } finally {
@@ -26,52 +43,34 @@ export default function Products() {
     }
   };
 
-  // Sorting order by type
-  const order = ["Heavy Duvet", "Light Duvet", "Woolen Duvet", "Mattress Cover", "Bedsheet"];
-  const sortedProducts = [...products].sort(
-    (a, b) => order.indexOf(a.type) - order.indexOf(b.type)
-  );
-
-  // Search filter
-  const filteredProducts = sortedProducts.filter(
-    (p) =>
-      p.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.description.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this product?")) return;
-    try {
-      await axios.delete(`http://localhost:5000/api/products/${id}`, {
-        headers: { Authorization: `Bearer ${user.token}` },
-      });
-      alert("Product deleted successfully.");
-      fetchProducts();
-    } catch (err) {
-      console.error("Error deleting product:", err);
-      alert("Failed to delete product.");
-    }
+  // Filter products by search term
+  const filterProducts = (category) => {
+    return products.filter(
+      (p) =>
+        p.type === category &&
+        (p.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          p.description.toLowerCase().includes(searchTerm.toLowerCase()))
+    );
   };
 
-  const handleEditSave = async () => {
-    try {
-      await axios.put(
-        `http://localhost:5000/api/products/${editProduct._id}`,
-        editProduct,
-        { headers: { Authorization: `Bearer ${user.token}` } }
-      );
-      alert("Product updated successfully.");
-      setEditProduct(null);
-      fetchProducts();
-    } catch (err) {
-      console.error("Error updating product:", err);
-      alert("Failed to update product.");
-    }
+  // 🛒 Add to Cart function
+  const addToCart = (product) => {
+    const updatedCart = [...cart, product];
+    setCart(updatedCart);
+    localStorage.setItem("cart", JSON.stringify(updatedCart));
+    alert(`${product.type} added to cart`);
   };
+
+  // 💰 Buy Now function
+  const handleBuyNow = (product) => {
+  navigate("/order", { state: { product } }); // ✅ Pass product details to Order page
+};
 
   return (
     <div className="container py-5">
-      <h2 className="text-center mb-4 fw-bold text-primary">Our Premium Beddings</h2>
+      <h2 className="text-center mb-4 fw-bold text-primary">
+        Our Premium Beddings
+      </h2>
 
       {/* Search Bar */}
       <div className="row justify-content-center mb-4">
@@ -93,54 +92,72 @@ export default function Products() {
           <p className="mt-3 text-muted">Loading products...</p>
         </div>
       ) : (
-        <div className="row g-4">
-          {filteredProducts.map((product) => (
-            <div key={product._id} className="col-12 col-sm-6 col-md-4 col-lg-3">
-              <div className="card h-100 shadow-sm border-0">
-                <img
-                  src={`http://localhost:5000/${product.images[0]}`}
-                  className="card-img-top rounded-top"
-                  alt={product.type}
-                  style={{ height: "230px", objectFit: "cover" }}
-                />
-                <div className="card-body text-center">
-                  <h5 className="fw-bold">{product.type}</h5>
-                  <p className="text-muted small">{product.description}</p>
-                  <h6 className="text-success fw-bold">
-                    KSh {Number(product.price).toLocaleString()}
-                  </h6>
-                  <div className="d-flex justify-content-center gap-2 mt-3 flex-wrap">
-                    <button
-                      className="btn btn-outline-primary btn-sm"
-                      onClick={() => setSelectedProduct(product)}
+        <>
+          {categories.map((category) => {
+            const filtered = filterProducts(category);
+            if (filtered.length === 0) return null;
+
+            return (
+              <div key={category} className="mb-5">
+                <h4 className="mb-3 text-secondary">{category}</h4>
+                <div className="row g-4">
+                  {filtered.map((product) => (
+                    <div
+                      key={product._id}
+                      className="col-12 col-sm-6 col-md-4 col-lg-3"
                     >
-                      View
-                    </button>
-                    {user?.isAdmin && (
-                      <>
-                        <button
-                          className="btn btn-outline-warning btn-sm"
-                          onClick={() => setEditProduct(product)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="btn btn-outline-danger btn-sm"
-                          onClick={() => handleDelete(product._id)}
-                        >
-                          Delete
-                        </button>
-                      </>
-                    )}
-                  </div>
+                      <div className="card h-100 shadow-sm border-0 text-center">
+                        <img
+                          src={`http://localhost:5000/uploads/${product.images[0]}`}
+                          className="card-img-top rounded-top"
+                          alt={product.type}
+                          style={{ height: "200px", objectFit: "cover" }}
+                        />
+                        <div className="card-body">
+                          <h6 className="fw-bold">{product.type}</h6>
+                          <p className="text-success fw-bold">
+                            KSh {Number(product.price).toLocaleString()}
+                          </p>
+                          <div className="d-flex justify-content-center gap-2">
+                            <Button
+                              variant="outline-primary"
+                              size="sm"
+                              onClick={() => setSelectedProduct(product)}
+                            >
+                              View
+                            </Button>
+                            <Button
+                              variant="outline-success"
+                              size="sm"
+                              onClick={() => addToCart(product)}
+                            >
+                              Add to Cart
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            );
+          })}
+
+          {/* If search term but no matching products */}
+          {searchTerm &&
+            products.filter(
+              (p) =>
+                p.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                p.description.toLowerCase().includes(searchTerm.toLowerCase())
+            ).length === 0 && (
+              <p className="text-center text-muted">
+                Product currently unavailable
+              </p>
+            )}
+        </>
       )}
 
-      {/* View Product Modal */}
+      {/* Product Modal */}
       {selectedProduct && (
         <Modal
           show={true}
@@ -157,7 +174,7 @@ export default function Products() {
                 {selectedProduct.images.map((img, index) => (
                   <Carousel.Item key={index}>
                     <img
-                      src={`http://localhost:5000/${img}`}
+                      src={`http://localhost:5000/uploads/${img}`}
                       className="d-block w-100 rounded"
                       alt={`Slide ${index + 1}`}
                       style={{ height: "400px", objectFit: "cover" }}
@@ -180,82 +197,23 @@ export default function Products() {
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setSelectedProduct(null)}>
+            <Button
+              variant="secondary"
+              onClick={() => setSelectedProduct(null)}
+            >
               Close
             </Button>
-            <Button variant="success">Add to Cart</Button>
-          </Modal.Footer>
-        </Modal>
-      )}
-
-      {/* Edit Product Modal */}
-      {editProduct && (
-        <Modal
-          show={true}
-          onHide={() => setEditProduct(null)}
-          centered
-          size="lg"
-        >
-          <Modal.Header closeButton>
-            <Modal.Title>Edit Product</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <Form>
-              <Form.Group className="mb-3">
-                <Form.Label>Type</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={editProduct.type}
-                  onChange={(e) =>
-                    setEditProduct({ ...editProduct, type: e.target.value })
-                  }
-                />
-              </Form.Group>
-
-              <Form.Group className="mb-3">
-                <Form.Label>Description</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={3}
-                  value={editProduct.description}
-                  onChange={(e) =>
-                    setEditProduct({
-                      ...editProduct,
-                      description: e.target.value,
-                    })
-                  }
-                />
-              </Form.Group>
-
-              <Form.Group className="mb-3">
-                <Form.Label>Price (KSh)</Form.Label>
-                <Form.Control
-                  type="number"
-                  value={editProduct.price}
-                  onChange={(e) =>
-                    setEditProduct({ ...editProduct, price: e.target.value })
-                  }
-                />
-              </Form.Group>
-
-              <Form.Group className="mb-3">
-                <Form.Label>Stock</Form.Label>
-                <Form.Control
-                  type="number"
-                  value={editProduct.stock}
-                  onChange={(e) =>
-                    setEditProduct({ ...editProduct, stock: e.target.value })
-                  }
-                />
-              </Form.Group>
-            </Form>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setEditProduct(null)}>
-              Cancel
+            <Button
+              variant="success"
+              onClick={() => handleBuyNow(selectedProduct)}
+            >
+              Buy Now
             </Button>
-            <Button variant="primary" onClick={handleEditSave}>
-              Save Changes
+            <Button
+              variant="primary"
+              onClick={() => addToCart(selectedProduct)}
+            >
+              Add to Cart
             </Button>
           </Modal.Footer>
         </Modal>
