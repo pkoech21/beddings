@@ -174,7 +174,7 @@ export default function Products() {
                 {selectedProduct.images.map((img, index) => (
                   <Carousel.Item key={index}>
                     <img
-                      src={`http://localhost:5000/uploads/${img}`}
+                      src={`https://beddings-backend.onrender.com//uploads/${img}`}
                       className="d-block w-100 rounded"
                       alt={`Slide ${index + 1}`}
                       style={{ height: "400px", objectFit: "cover" }}
