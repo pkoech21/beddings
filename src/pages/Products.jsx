@@ -30,7 +30,7 @@ export default function Products() {
 
   const fetchProducts = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/products");
+      const res = await axios.get("https://beddings-backend.onrender.com/api/products");
       const dataWithParsedImages = res.data.map((p) => ({
         ...p,
         images: typeof p.images === "string" ? JSON.parse(p.images) : p.images,
