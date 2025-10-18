@@ -17,7 +17,7 @@ export default function Login() {
     }
 
     try {
-      const API_URL = "http://localhost:5000/api/auth/login";
+      const API_URL = "https://beddings-backend.onrender.com/auth/login";
 
       const res = await fetch(API_URL, {
         method: "POST",
